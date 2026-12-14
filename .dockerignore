@@ -1,0 +1,17 @@
+.git
+.gitignore
+.idea
+.vscode
+.mvn
+*.iml
+.DS_Store
+/target
+/logs
+/uploads
+/db
+/src/test
+/.env
+/.env.*
+/SECURITY.md
+/README.md
+*.log

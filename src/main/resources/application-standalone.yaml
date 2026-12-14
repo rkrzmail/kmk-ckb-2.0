@@ -1,0 +1,170 @@
+env: standalone
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  boot:
+    admin:
+      client:
+        enabled: false
+  datasource:
+    url: "${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/kmkds?stringtype=unspecified}"
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      connection-timeout: 30000
+      validation-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      keepalive-time: 300000
+      initialization-fail-timeout: 60000
+      connection-test-query: SELECT 1
+  jpa:
+    show-sql: false
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Jakarta
+  flyway:
+    enabled: true
+    schemas: public
+    locations: classpath:db/migration/dev/postgresql
+    baseline-on-migrate: true
+    out-of-order: true
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:6}
+      password: ${REDIS_PASSWORD:}
+      timeout: 6000
+      lettuce:
+        pool:
+          enabled: true
+          max-active: 30
+          max-idle: 10
+          min-idle: 2
+          max-wait: 10000
+          shutdown-timeout: 1000
+    mongodb:
+      host: ${MONGO_HOST:mongo}
+      port: ${MONGO_PORT:27017}
+      database: ${MONGO_DATABASE:kmklog}
+  cache:
+    type: redis
+  mail:
+    host: ${SPRING_MAIL_HOST:mailpit}
+    port: ${SPRING_MAIL_PORT:1025}
+    protocol: smtp
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.ssl.trust: "*"
+      mail.smtp.auth: ${SPRING_MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SPRING_MAIL_SMTP_STARTTLS:false}
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+security:
+  jwt:
+    secret-key: ${SECURITY_JWT_SECRET_KEY:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    expiration-time: ${SECURITY_JWT_EXPIRATION_TIME:3000000}
+  secret-key: ${SECURITY_SECRET_KEY:standalone-secret-key-change-me-32}
+  api:
+    key: ${SECURITY_API_KEY:standalone-api-key}
+springdoc:
+  version: ${SPRINGDOC_VERSION:3.0}
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+rsa:
+  private-key: classpath:certs/pkcs8.pem
+  public-key: classpath:certs/public-key.pem
+app:
+  api:
+    key: ${APP_API_KEY:standalone-app-api-key}
+financing:
+  trigger:
+    api-key: ${FINANCING_TRIGGER_API_KEY:standalone-trigger-api-key}
+testing:
+  mail:
+    host: ${TESTING_MAIL_HOST:mailpit}
+    port: ${TESTING_MAIL_PORT:1025}
+    username: ${TESTING_MAIL_USERNAME:}
+    password: ${TESTING_MAIL_PASSWORD:}
+custom:
+  mongodb:
+    collection: ${MONGO_COLLECTION:event}
+kmk:
+  file-storage:
+    root: ${KMK_FILE_STORAGE_ROOT:uploads}
+csul:
+  sisca:
+    v1:
+      internal: ${SISCA_INTERNAL_URL:http://localhost:8080}
+      white-list: ${SISCA_WHITE_LIST_URL:http://localhost:8080}
+      auth:
+        username: ${SISCA_USERNAME:standalone}
+        password: ${SISCA_PASSWORD:standalone}
+    mail-position:
+      branch-admin: ADM
+      account-officer: AO/AM
+      branch-manager: BM/BOH
+      area-sales-manager: RM
+  mst:
+    v1: ${CSUL_MST_URL:http://localhost:8080/v1}
+  confins:
+    adinskey: ${CONFINS_ADINS_KEY:standalone}
+    fou:
+      v1: ${CONFINS_FOU_URL:http://localhost:8080/api/fou/v1}
+    mou:
+      v1: ${CONFINS_MOU_URL:http://localhost:8080/api/mou/v1}
+    los:
+      v1: ${CONFINS_LOS_URL:http://localhost:8080/api/los/v1}
+    corelos:
+      v1: ${CONFINS_CORELOS_URL:http://localhost:8080/api/corelos/v1}
+    ar:
+      v1: ${CONFINS_AR_URL:http://localhost:8080/api/ar/v1}
+    ap:
+      v1: ${CONFINS_AP_URL:http://localhost:8080/api/ap/v1}
+    payment:
+      v1: ${CONFINS_PAYMENT_URL:http://localhost:8080/api/payment/v1}
+feign:
+  logger-level: ${FEIGN_LOGGER_LEVEL:BASIC}
+  confins:
+    url: ${FEIGN_CONFINS_URL:http://localhost:8080}
+    adins-key: ${CONFINS_ADIN_KEY:standalone}
+  csul:
+    ckb:
+      url: ${FEIGN_CSUL_CKB_URL:http://localhost:8080}
+      username: ${FEIGN_CSUL_CKB_USERNAME:standalone}
+      password: ${FEIGN_CSUL_CKB_PASSWORD:standalone}
+      client-secret: ${FEIGN_CSUL_CKB_CLIENT_SECRET:standalone}
+  esign:
+    base-url: ${FEIGN_ESIGN_BASE_URL:http://localhost:8080/esign}
+    url: ${FEIGN_ESIGN_URL:http://localhost:8080/esign/document/sendDocumentSigning}
+    key: ${FEIGN_ESIGN_KEY:standalone}
+aspect:
+  enabled: true
+logging:
+  file:
+    name: ${LOG_FILE_NAME:logs/log-file.log}
+  level:
+    root: INFO
+    org.hibernate: ERROR
+    org.springframework.web: ERROR
+    feign: BASIC

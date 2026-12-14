@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kmkds
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${STANDALONE_POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d kmkds"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 })"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: kmk-ckb-api:standalone
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: standalone
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/kmkds?stringtype=unspecified"
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${STANDALONE_POSTGRES_PASSWORD:-postgres}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DATABASE: 6
+      MONGO_HOST: mongo
+      MONGO_PORT: 27017
+      MONGO_DATABASE: kmklog
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      TESTING_MAIL_HOST: mailpit
+      TESTING_MAIL_PORT: 1025
+      SECURITY_JWT_SECRET_KEY: ${STANDALONE_SECURITY_JWT_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      SECURITY_SECRET_KEY: ${STANDALONE_SECURITY_SECRET_KEY:-standalone-secret-key-change-me-32}
+      SECURITY_API_KEY: ${STANDALONE_SECURITY_API_KEY:-standalone-api-key}
+      SECURITY_AES_KEY: ${STANDALONE_SECURITY_AES_KEY:-0123456789abcdef0123456789abcdef}
+      APP_API_KEY: ${STANDALONE_APP_API_KEY:-standalone-app-api-key}
+      FINANCING_TRIGGER_API_KEY: ${STANDALONE_FINANCING_TRIGGER_API_KEY:-standalone-trigger-api-key}
+      TZ: Asia/Jakarta
+    ports:
+      - "8080:8080"
+    volumes:
+      - app_logs:/app/logs
+      - app_uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/monitoring/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  postgres_data:
+  mongo_data:
+  redis_data:
+  app_logs:
+  app_uploads:
