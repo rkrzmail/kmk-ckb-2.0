@@ -1,5 +1,6 @@
 package com.kmkbe.adapter;
 
+import com.kmkbe.core.domain.dto.CustomerRemoteDto;
 import com.kmkbe.feign.client.ConfinsR3FeignClient;
 import com.kmkbe.feign.model.dto.ConfinsR3GetCustomerDto;
 import com.kmkbe.feign.model.dto.ConfinsR3GetCustomerNoCompanyDto;
@@ -11,6 +12,7 @@ import com.kmkbe.feign.model.dto.ConfinsR3GetZipCodeDto;
 import com.kmkbe.feign.model.request.ConfinsR3GetCustomerNoRequest;
 import com.kmkbe.feign.model.request.ConfinsR3GetKeyValueActiveByCodeRequest;
 import com.kmkbe.feign.model.request.ConfinsR3GetPagingObjectBySQLRequest;
+import com.kmkbe.feign.model.request.ConfinsR3KeyAndValueObjRequest;
 import com.kmkbe.feign.model.request.CsulGetZipCodeRequest;
 import com.kmkbe.feign.model.response.ConfinsR3ApiResponseWrapper;
 import org.junit.jupiter.api.AfterEach;
@@ -141,6 +143,18 @@ class ApiConfinsR3AdapterTest {
 
     assertThat(actual).isSameAs(expected);
     verify(confinsR3FeignClient).getKyValueByCode(request);
+  }
+
+  @Test
+  void getCustomerByKeyAndValueDelegatesSameRequestToFeignClient() {
+    ConfinsR3KeyAndValueObjRequest request = mock(ConfinsR3KeyAndValueObjRequest.class);
+    CustomerRemoteDto expected = mock(CustomerRemoteDto.class);
+    when(confinsR3FeignClient.getCustomerByKeyAndValue(request)).thenReturn(expected);
+
+    CustomerRemoteDto actual = adapter.getCustomerByKeyAndValue(request);
+
+    assertThat(actual).isSameAs(expected);
+    verify(confinsR3FeignClient).getCustomerByKeyAndValue(request);
   }
 
   @SuppressWarnings("unchecked")

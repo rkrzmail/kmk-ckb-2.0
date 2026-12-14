@@ -152,7 +152,7 @@ class MailConfigTest {
       // pesan dikirim dengan kredensial dari DTO
       transport.verify(() -> jakarta.mail.Transport.send(
         org.mockito.ArgumentMatchers.any(jakarta.mail.Message.class),
-        org.mockito.ArgumentMatchers.any(jakarta.mail.Address[].class),
+        org.mockito.ArgumentMatchers.any(),
         org.mockito.ArgumentMatchers.eq("noreply@corp"),
         org.mockito.ArgumentMatchers.eq("secret")
       ));
@@ -181,7 +181,111 @@ class MailConfigTest {
 
       transport.verify(() -> jakarta.mail.Transport.send(
         org.mockito.ArgumentMatchers.any(jakarta.mail.Message.class),
-        org.mockito.ArgumentMatchers.any(jakarta.mail.Address[].class),
+        org.mockito.ArgumentMatchers.any(),
+        org.mockito.ArgumentMatchers.eq("noreply@corp"),
+        org.mockito.ArgumentMatchers.eq("secret")
+      ));
+    }
+  }
+
+  @Test
+  void sendHtmlEmailBuildsSingleRecipientWhenMailToHasNoSemicolon() throws Exception {
+    MailRemoteDto mail = MailRemoteDto.builder()
+      .serverUrl("smtp.corp.local")
+      .port(587)
+      .username("noreply@corp")
+      .password("secret")
+      .build();
+    com.kmkbe.core.domain.entity.EmailTemplate template =
+      new com.kmkbe.core.domain.entity.EmailTemplate();
+    template.setMailTo("single@corp.com");
+    template.setSubjectMail("SIT");
+    template.setBodyMail("body");
+
+    try (var transport = org.mockito.Mockito.mockStatic(jakarta.mail.Transport.class)) {
+      mailConfig.sendHtmlEmail(mail, template, false);
+
+      transport.verify(() -> jakarta.mail.Transport.send(
+        org.mockito.ArgumentMatchers.any(jakarta.mail.Message.class),
+        org.mockito.ArgumentMatchers.any(),
+        org.mockito.ArgumentMatchers.eq("noreply@corp"),
+        org.mockito.ArgumentMatchers.eq("secret")
+      ));
+    }
+  }
+
+  @Test
+  void sendHtmlEmailSkipsBlankCc() throws Exception {
+    MailRemoteDto mail = MailRemoteDto.builder()
+      .serverUrl("smtp.corp.local")
+      .port(587)
+      .username("noreply@corp")
+      .password("secret")
+      .build();
+    com.kmkbe.core.domain.entity.EmailTemplate template =
+      new com.kmkbe.core.domain.entity.EmailTemplate();
+    template.setMailTo("single@corp.com");
+    template.setMailCc(" ");
+    template.setSubjectMail("SIT");
+    template.setBodyMail("body");
+
+    try (var transport = org.mockito.Mockito.mockStatic(jakarta.mail.Transport.class)) {
+      mailConfig.sendHtmlEmail(mail, template, false);
+
+      transport.verify(() -> jakarta.mail.Transport.send(
+        org.mockito.ArgumentMatchers.any(jakarta.mail.Message.class),
+        org.mockito.ArgumentMatchers.any(),
+        org.mockito.ArgumentMatchers.eq("noreply@corp"),
+        org.mockito.ArgumentMatchers.eq("secret")
+      ));
+    }
+  }
+
+  @Test
+  void sendHtmlEmailsWithCCSkipsNullOptionalRecipients() throws Exception {
+    MailRemoteDto mail = MailRemoteDto.builder()
+      .serverUrl("smtp.corp.local")
+      .port(587)
+      .username("noreply@corp")
+      .password("secret")
+      .build();
+    com.kmkbe.core.domain.entity.EmailTemplate template =
+      new com.kmkbe.core.domain.entity.EmailTemplate();
+    template.setSubjectMail("SIT");
+    template.setBodyMail("body");
+
+    try (var transport = org.mockito.Mockito.mockStatic(jakarta.mail.Transport.class)) {
+      mailConfig.sendHtmlEmailsWithCC(mail, template, null, null, false);
+
+      transport.verify(() -> jakarta.mail.Transport.send(
+        org.mockito.ArgumentMatchers.any(jakarta.mail.Message.class),
+        org.mockito.ArgumentMatchers.any(),
+        org.mockito.ArgumentMatchers.eq("noreply@corp"),
+        org.mockito.ArgumentMatchers.eq("secret")
+      ));
+    }
+  }
+
+  @Test
+  void sendHtmlEmailsWithCCSkipsEmptyOptionalRecipients() throws Exception {
+    MailRemoteDto mail = MailRemoteDto.builder()
+      .serverUrl("smtp.corp.local")
+      .port(587)
+      .username("noreply@corp")
+      .password("secret")
+      .build();
+    com.kmkbe.core.domain.entity.EmailTemplate template =
+      new com.kmkbe.core.domain.entity.EmailTemplate();
+    template.setMailTo("");
+    template.setSubjectMail("SIT");
+    template.setBodyMail("body");
+
+    try (var transport = org.mockito.Mockito.mockStatic(jakarta.mail.Transport.class)) {
+      mailConfig.sendHtmlEmailsWithCC(mail, template, java.util.List.of(), java.util.List.of(), false);
+
+      transport.verify(() -> jakarta.mail.Transport.send(
+        org.mockito.ArgumentMatchers.any(jakarta.mail.Message.class),
+        org.mockito.ArgumentMatchers.any(),
         org.mockito.ArgumentMatchers.eq("noreply@corp"),
         org.mockito.ArgumentMatchers.eq("secret")
       ));

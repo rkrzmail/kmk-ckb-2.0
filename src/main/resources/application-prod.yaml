@@ -1,12 +1,5 @@
 #ENV
 env: prod
-# Non-prod: exposure penuh untuk troubleshooting (security issue #8)
-management:
-  endpoints:
-    web:
-      exposure:
-        include: info, health
-      base-path: /api/monitoring
 
 spring:
   flyway:
@@ -26,11 +19,13 @@ spring:
           max-wait: '10000'
           max-idle: '10'
       port: '6379'
-      password: ''
-      host: localhost
+      password: 'D4nAsaKt1@2o26'
+      host: 172.21.10.76
     mongodb:
       port: '27017'
-      host: localhost
+      host: 172.21.10.76
+      username: danasakti
+      password: D4nAsaKt1@2o26
       database: kmklog
   jpa:
     hibernate:
@@ -42,7 +37,7 @@ spring:
   boot:
     admin:
       client:
-        url: http://localhost:9000
+        url: http://localhost:9999
         username: csul@nikita.co.id
         instance:
           name: Kmk-Digital-2.0
@@ -52,16 +47,25 @@ spring:
     url: jdbc:postgresql://aurora-kmkprod.cluster-cc6z1g8cfqcv.ap-southeast-3.rds.amazonaws.com:5432/kmkds?stringtype=unspecified
     username: postgres
   mail:
-    host: srv150.niagahoster.com
-    port: 465
+    host: smtp.gmail.com
+    port: 587
     protocol: smtp
-    username: csul@nikita.co.id
-    password: DArS!OP#csul6?6Uu
+    username: dana-sakti@csulfinance.id
+    password: ixsm iudk cvzj aotp
     properties:
       mail.smtp.ssl.trust: '*'
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
 
+# Non-prod: exposure penuh untuk troubleshooting (security issue #8)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: info, health
+      base-path: /api/monitoring
+
+# Logging
 logging:
   level:
     org:
@@ -112,7 +116,7 @@ custom:
   mongodb:
     collection: event
 
-# API
+# CSUL API
 csul:
   confins:
     mou:
@@ -149,12 +153,12 @@ csul:
 feign:
   csul:
     ckb:
-      url: https://api-ckbvendorportal.dipstrategy.co.id
+      url: "http://10.144.250.16:5000"
       username: ramco
       password: RamcoVDC2026!
       client-secret: SecretRamco2026!
   confins:
-    url: https://uat-confinsr3.csulfinance.com
+    url: https://confinsr3.csulfinance.com
     adins-key: VlBJZllVQTZyUk5acW9FQVg3Yk9oSTlLT1lsRWUzMkllU1ZlZVZtaTExZ1NZUz0=
   esign:
     base-url: ${FEIGN_ESIGN_BASE_URL:https://gdkwebserver.ad-ins.com/adimobile/demo/esign/services/external}

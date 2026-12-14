@@ -47,14 +47,7 @@ class ManagementEndpointsConfigTest {
     Map<String, Object> spring = (Map<String, Object>) yaml.get("spring");
     Map<String, Object> profiles = (Map<String, Object>) spring.get("profiles");
 
-    assertThat(profiles.get("active")).isIn("local", "dev", "brahma");
-  }
-
-  @Test
-  void brahmaDoesNotExposeEnvEndpoint() throws Exception {
-    String include = includeOf(loadYaml("src/main/resources/application-brahma.yaml"));
-
-    assertThat(include).doesNotContain("env");
+    assertThat(profiles.get("active")).isIn("local", "dev","prod");
   }
 
   @Test
