@@ -75,6 +75,13 @@ class FileStorageServiceContentValidationTest {
   }
 
   @Test
+  void rejectedContentIsBadRequestNotServerError() {
+    assertThatThrownBy(() -> service.save(file("file", "malicious-html.pdf", HTML_BYTES), "docs", "malicious-html.pdf"))
+      .isInstanceOfSatisfying(com.kmkbe.exception.BusinessException.class,
+        e -> assertThat(e.getHttpStatus()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST));
+  }
+
+  @Test
   void htmlContentWithPdfExtensionIsRejected() {
     assertThatThrownBy(() -> service.save(file("file", "xss.pdf", HTML_BYTES), "docs", "xss.pdf"))
       .isInstanceOf(Exception.class)

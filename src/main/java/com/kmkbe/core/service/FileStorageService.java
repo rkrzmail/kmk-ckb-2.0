@@ -1,5 +1,6 @@
 package com.kmkbe.core.service;
 
+import com.kmkbe.exception.BusinessException;
 import com.kmkbe.modules.user.utils.Utils;
 import io.netty.util.internal.StringUtil;
 import jakarta.servlet.ServletContext;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -52,11 +54,11 @@ public class FileStorageService {
     ) throws Exception {
         try {
             if (file == null) {
-                throw new Exception("File cannot be null");
+                throw new BusinessException(HttpStatus.BAD_REQUEST, 400, "File cannot be null");
             }
 
             if (file.getOriginalFilename() == null) {
-                throw new Exception("File cannot be null");
+                throw new BusinessException(HttpStatus.BAD_REQUEST, 400, "File cannot be null");
             }
 
             // Ambil ekstensi file dengan benar dari titik terakhir
@@ -64,7 +66,7 @@ public class FileStorageService {
             log.info("Detected file extension: " + ext);
 
             if (StringUtil.isNullOrEmpty(ext)) {
-                throw new Exception("File format or extension is not valid, try to upload valid file. Uploaded File: " + name);
+                throw new BusinessException(HttpStatus.BAD_REQUEST, 400, "File format or extension is not valid, try to upload valid file. Uploaded File: " + name);
             }
 
             // Validasi ekstensi
@@ -73,7 +75,7 @@ public class FileStorageService {
                     ext.equalsIgnoreCase("jpg") ||
                     ext.equalsIgnoreCase("jpeg") ||
                     ext.equalsIgnoreCase("png"))) {
-                throw new Exception("File format or extension is not valid. Detected extension: " + ext + ". Allowed extensions: doc, pdf, jpg, jpeg, png.");
+                throw new BusinessException(HttpStatus.BAD_REQUEST, 400, "File format or extension is not valid. Detected extension: " + ext + ". Allowed extensions: doc, pdf, jpg, jpeg, png.");
             }
 
             // Validasi isi file (magic bytes) - extension saja bisa dipalsukan
@@ -106,6 +108,10 @@ public class FileStorageService {
                 throw new RuntimeException("Could not store the file. Error: " + e.getMessage());
             }
 
+        } catch (BusinessException e) {
+            // File ditolak validasi (ekstensi/isi tidak cocok): kesalahan input, bukan error server.
+            log.warn("File rejected: {}", e.getMessage());
+            throw e;
         } catch (Exception e) {
             log.error("Error while saving file: " + e.getMessage(), e);
             throw new RuntimeException(e.getMessage());
@@ -224,7 +230,7 @@ public class FileStorageService {
         try (InputStream is = file.getInputStream()) {
             int read = is.read(header);
             if (read < 4) {
-                throw new Exception("File content is too small or empty to be validated. Uploaded File: " + file.getOriginalFilename());
+                throw new BusinessException(HttpStatus.BAD_REQUEST, 400, "File content is too small or empty to be validated. Uploaded File: " + file.getOriginalFilename());
             }
         }
 
@@ -249,7 +255,7 @@ public class FileStorageService {
         }
 
         if (!valid) {
-            throw new Exception("File content does not match the declared extension: " + ext + ". Uploaded File: " + file.getOriginalFilename());
+            throw new BusinessException(HttpStatus.BAD_REQUEST, 400, "File content does not match the declared extension: " + ext + ". Uploaded File: " + file.getOriginalFilename());
         }
     }
 
