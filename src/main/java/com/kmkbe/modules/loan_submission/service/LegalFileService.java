@@ -52,19 +52,20 @@ public class LegalFileService {
       if (StringUtil.isNullOrEmpty(path)) {
         throw new Exception("File path cannot be null. Expected upload dir, provided: " + path);
       }
-      LegalFile legalFile = new LegalFile();
-      LegalFile checkExisting = fetchByMstFileTypeAndCust(customer, fileType);
-      if (checkExisting != null) {
-        legalFileRepository.delete(checkExisting);
-        legalFile.setFileId(checkExisting.getFileId());
+      // Reupload: perbarui baris yang sudah ada (file_id tetap sama).
+      // Jangan hapus lalu simpan objek baru dengan file_id lama: Hibernate 6.6 menolaknya
+      // dengan StaleObjectStateException sehingga reupload selalu gagal 500.
+      LegalFile legalFile = fetchByMstFileTypeAndCust(customer, fileType);
+      if (legalFile == null) {
+        legalFile = new LegalFile();
+        legalFile.setCustCode(customer);
+        legalFile.setFileTypeCode(fileType);
+        legalFile.setUsrCrt(customer.getCustName());
+        legalFile.setDtmCrt(DateTimeUtils.now());
       }
-      legalFile.setCustCode(customer);
       legalFile.setFileName(fileName);
       legalFile.setFilePath(path);
       legalFile.setContentType(file.getContentType());
-      legalFile.setFileTypeCode(fileType);
-      legalFile.setUsrCrt(customer.getCustName());
-      legalFile.setDtmCrt(DateTimeUtils.now());
       legalFile.setUsrUpd(customer.getCustName());
       legalFile.setDtmUpd(DateTimeUtils.now());
       legalFileRepository.save(legalFile);

@@ -237,16 +237,17 @@ public class DocumentService {
     MultipartFile file,
     String fileTypeCode
   ) throws Exception {
-    String code = null;
+    String uploadedPath = null;
     try {
       final MstFileType mstFileType = mstFileTypeRepository.findByFileTypeCodeAndBouwheerCode(fileTypeCode, UUID.fromString(customer.getBouwheer())).orElseThrow(
         () -> new IllegalStateException("File type not found")
       );
       final LegalFile existingFile = legalFileService.fetchByMstFileTypeAndCust(customer, mstFileType);
-      code = customer.getCustName();
+      // Salin data lama sekarang: saat reupload, baris yang sama akan diperbarui oleh legalFileService.create.
+      final LegalFileAuditData beforeAudit = toLegalFileAuditData(existingFile);
       final String uploadDir = customer.getCustCode() + "/loan_submission";
       final String uploadName = file.getOriginalFilename();
-      final String uploadedPath = fileStorageService.save(
+      uploadedPath = fileStorageService.save(
         file,
         uploadDir,
         uploadName,//,
@@ -266,7 +267,7 @@ public class DocumentService {
         AuditAction.UPLOAD,
         "LegalFile",
         dto.getFileId(),
-        toLegalFileAuditData(existingFile),
+        beforeAudit,
         new LegalFileAuditData(
           dto.getFileId(),
           customer.getCustCode(),
@@ -279,15 +280,15 @@ public class DocumentService {
           dto.getUploadedDate()
         )
       );
-//FileUtils.getFilePathFromFullPath(uploadedPath)
-      if (existingFile != null && !existingFile.getFilePath().contains("http")) {
-        //fileStorageService.delete(existingFile.getFilePath() + "/" + existingFile.getFileName(), "");
-      }
-
       return dto;
     } catch (Exception e) {
-      if (code != null && file != null && file.getOriginalFilename() != null) {
-        //fileStorageService.delete(file.getOriginalFilename(), code);
+      // File sudah tertulis di disk tapi data DB gagal: hapus agar tidak jadi file yatim.
+      if (uploadedPath != null) {
+        try {
+          fileStorageService.delete(uploadedPath, null);
+        } catch (Exception cleanupError) {
+          log.warn("uploadLoanDocument, gagal hapus file {}: {}", uploadedPath, cleanupError.getMessage());
+        }
       }
 
       log.error("uploadLoanDocument, error {}", e.getMessage());
