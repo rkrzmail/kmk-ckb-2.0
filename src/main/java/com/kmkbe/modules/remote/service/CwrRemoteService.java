@@ -8,6 +8,7 @@ import com.kmkbe.core.domain.dto.InquiryAgreementByNoCwrRemoteDto;
 import com.kmkbe.core.domain.dto.InquiryAgreementCwrDto;
 import com.kmkbe.core.domain.dto.InquiryCwrRemoteDto;
 import com.kmkbe.core.domain.entity.ApiIntegrationLog;
+import com.kmkbe.core.domain.repository.ApiIntegrationLogRepository;
 import com.kmkbe.feign.client.ConfinsR3FeignClient;
 import com.kmkbe.core.utils.ObjectUtils;
 import com.kmkbe.modules.remote.request.*;
@@ -33,6 +34,7 @@ public class CwrRemoteService {
   private String confinsUrl;
   private final ObjectMapper objectMapper;
   private final ConfinsR3FeignClient confinsR3FeignClient;
+  private final ApiIntegrationLogRepository apiIntegrationLogRepository;
 
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public BaseMstRemoteResponseDto<List<AgreementAttributeContentDto>> agreementAttributeContent(int appId) {
@@ -98,13 +100,7 @@ public class CwrRemoteService {
       log.error("mstGenericInput: {}", e.getMessage());
       throw e;
     } finally {
-      ApiIntegrationLog apiIntegrationLog = ApiIntegrationLog.builder()
-        .endpointUrl(url)
-        .contentType("application/json")
-        .requestPayload(requestStr)
-        .responseJson(responseStr)
-        .responseStatus(String.valueOf(statusCode))
-        .build();
+      saveApiIntegrationLog(url, requestStr, responseStr, statusCode);
     }
   }
 
@@ -152,13 +148,7 @@ public class CwrRemoteService {
       log.error("inquiryAgreement: {}", e.getMessage());
       throw e;
     } finally {
-      ApiIntegrationLog apiIntegrationLog = ApiIntegrationLog.builder()
-        .endpointUrl(url)
-        .contentType("application/json")
-        .requestPayload(jsonStr)
-        .responseJson(responseStr)
-        .responseStatus(String.valueOf(statusCode))
-        .build();
+      saveApiIntegrationLog(url, jsonStr, responseStr, statusCode);
     }
   }
 
@@ -198,13 +188,22 @@ public class CwrRemoteService {
       log.error("inquiryAgreementByNoCwr: {}", e.getMessage());
       throw e;
     } finally {
+      saveApiIntegrationLog(url, jsonStr, responseStr, statusCode);
+    }
+  }
+
+  private void saveApiIntegrationLog(String url, String requestPayload, String responseJson, int statusCode) {
+    try {
       ApiIntegrationLog apiIntegrationLog = ApiIntegrationLog.builder()
         .endpointUrl(url)
         .contentType("application/json")
-        .requestPayload(jsonStr)
-        .responseJson(responseStr)
+        .requestPayload(requestPayload == null || requestPayload.isEmpty() ? "empty" : requestPayload)
+        .responseJson(responseJson == null || responseJson.isEmpty() ? "empty" : responseJson)
         .responseStatus(String.valueOf(statusCode))
         .build();
+      apiIntegrationLogRepository.save(apiIntegrationLog);
+    } catch (Exception logEx) {
+      log.warn("Failed to save ApiIntegrationLog for {}: {}", url, logEx.getMessage());
     }
   }
 }
