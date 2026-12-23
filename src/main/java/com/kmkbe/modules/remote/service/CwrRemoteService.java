@@ -10,6 +10,7 @@ import com.kmkbe.core.domain.dto.InquiryCwrRemoteDto;
 import com.kmkbe.core.domain.entity.ApiIntegrationLog;
 import com.kmkbe.core.domain.repository.ApiIntegrationLogRepository;
 import com.kmkbe.feign.client.ConfinsR3FeignClient;
+import com.kmkbe.core.utils.FeignExceptionTranslator;
 import com.kmkbe.core.utils.ObjectUtils;
 import com.kmkbe.modules.remote.request.*;
 import com.kmkbe.helpers.utils.Utils;
@@ -80,22 +81,10 @@ public class CwrRemoteService {
 
       return response;
     } catch (FeignException httpStatusCodeException) {
-      String message = "Failed to inquiry CWR";
       statusCode = httpStatusCodeException.status();
       responseStr = httpStatusCodeException.contentUTF8();
 
-      Map<String, Object> errorObj = ObjectUtils.strToJson(httpStatusCodeException.contentUTF8());
-      if (errorObj != null) {
-        message = errorObj.get("message") != null ? (String) errorObj.get("message") : message;
-      }
-
-      if (request.getName() == PropCriteriaGenericTypeRequest.CwrPropName.custNo) {
-        message += " By CWR No";
-      } else {
-        message += " By Cust No";
-      }
-
-      throw new RuntimeException("Error while perform action to Confins. Detail:" + message);
+      throw FeignExceptionTranslator.toRuntimeException("Confins", "inquiryCwr", url, httpStatusCodeException);
     } catch (Exception e) {
       log.error("mstGenericInput: {}", e.getMessage());
       throw e;
@@ -134,16 +123,10 @@ public class CwrRemoteService {
 
       return response;
     } catch (FeignException httpStatusCodeException) {
-      String message = "Failed to inquiry Agreement";
       statusCode = httpStatusCodeException.status();
       responseStr = httpStatusCodeException.contentUTF8();
 
-      Map<String, Object> errorObj = ObjectUtils.strToJson(httpStatusCodeException.contentUTF8());
-      if (errorObj != null) {
-        message = errorObj.get("message") != null ? (String) errorObj.get("message") : message;
-      }
-
-      throw new RuntimeException("Error while perform action to Confins. Detail:" + message);
+      throw FeignExceptionTranslator.toRuntimeException("Confins", "inquiryAgreement", url, httpStatusCodeException);
     } catch (Exception e) {
       log.error("inquiryAgreement: {}", e.getMessage());
       throw e;
@@ -174,16 +157,10 @@ public class CwrRemoteService {
 
       return response;
     } catch (FeignException httpStatusCodeException) {
-      String message = "Failed to inquiry Agreement By No. CWR";
       statusCode = httpStatusCodeException.status();
       responseStr = httpStatusCodeException.contentUTF8();
 
-      Map<String, Object> errorObj = ObjectUtils.strToJson(httpStatusCodeException.contentUTF8());
-      if (errorObj != null) {
-        message = errorObj.get("message") != null ? (String) errorObj.get("message") : message;
-      }
-
-      throw new RuntimeException("Error while perform action to Confins. Detail: " + message);
+      throw FeignExceptionTranslator.toRuntimeException("Confins", "inquiryAgreementByNoCwr", url, httpStatusCodeException);
     } catch (Exception e) {
       log.error("inquiryAgreementByNoCwr: {}", e.getMessage());
       throw e;

@@ -8,6 +8,7 @@ import com.kmkbe.core.domain.dto.InquiryVendorRemoteDto;
 import com.kmkbe.core.domain.entity.ApiIntegrationLog;
 import com.kmkbe.core.service.BaseRemoteService;
 import com.kmkbe.feign.client.ConfinsR3FeignClient;
+import com.kmkbe.core.utils.FeignExceptionTranslator;
 import com.kmkbe.core.utils.ObjectUtils;
 import com.kmkbe.modules.loan_submission.service.LoanSubmissionService;
 import com.kmkbe.modules.remote.request.ExistingCustomerRequest;
@@ -38,7 +39,6 @@ public class CustomerRemoteService {
   private final ConfinsR3FeignClient confinsR3FeignClient;
   @org.springframework.beans.factory.annotation.Value("${feign.confins.url}")
   private String confinsUrl;
-  // private final ApiSbuRepository apiSbuRepository;
 
   /**
    * <p>current usecase CustomerSignUp</p>
@@ -58,15 +58,10 @@ public class CustomerRemoteService {
       log.info("Response Customer existing: {}", responseStr);
       return response;
     } catch (feign.FeignException httpStatusCodeException) {
-      String message = "Failed to validate Existing Customer";
       statusCode = httpStatusCodeException.status();
       responseStr = httpStatusCodeException.contentUTF8();
 
-      Map<String, Object> errorObj = ObjectUtils.strToJson(httpStatusCodeException.contentUTF8());
-      if (errorObj != null) {
-        message = errorObj.get("message") != null ? (String) errorObj.get("message") : message;
-      }
-      throw new RuntimeException("Error while perform action to Confins\nDetail:" + message);
+      throw FeignExceptionTranslator.toRuntimeException("Confins", "validateExistingCustomer", url, httpStatusCodeException);
     } catch (Exception e) {
       log.error("validateExistingCustomer, error {}", e.getMessage());
       throw e;
