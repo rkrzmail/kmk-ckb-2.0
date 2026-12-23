@@ -3,6 +3,7 @@ package com.kmkbe.feign.client;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kmkbe.core.domain.dto.*;
+import com.kmkbe.core.domain.repository.ApiIntegrationLogRepository;
 import com.kmkbe.core.service.ExternalApiService;
 import com.kmkbe.feign.config.ConfinsR3AuthInterceptor;
 import com.kmkbe.feign.config.ConfinsR3ErrorDecoder;
@@ -296,7 +297,7 @@ class ConfinsR3HttpRegressionTest {
 
     @Test
     void inquiryServicesPreserveTypedRowsAndCriteria() throws Exception {
-        var remote = new CwrRemoteService(mapper, client);
+        var remote = new CwrRemoteService(mapper, client, mock(ApiIntegrationLogRepository.class));
         ReflectionTestUtils.setField(remote, "confinsUrl", baseUrl);
         response = "{\"Data\":[{\"CwrNo\":\"CWR001\",\"PlafondAmt\":1000000}],\"Count\":1," + HEADER + "}";
         var cwr = remote.inquiryCwr(InquiryCwrRemoteRequest.builder().cwrNo("CWR001").build());

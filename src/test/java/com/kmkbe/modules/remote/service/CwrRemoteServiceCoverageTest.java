@@ -2,6 +2,8 @@ package com.kmkbe.modules.remote.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kmkbe.core.domain.dto.BaseMstRemoteResponseDto;
+import com.kmkbe.core.domain.entity.ApiIntegrationLog;
+import com.kmkbe.core.domain.repository.ApiIntegrationLogRepository;
 import com.kmkbe.feign.client.ConfinsR3FeignClient;
 import com.kmkbe.modules.remote.request.InquiryAgreementRemoteRequest;
 import com.kmkbe.modules.remote.request.InquiryCwrRemoteRequest;
@@ -25,16 +27,18 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CwrRemoteServiceCoverageTest {
   @Mock ConfinsR3FeignClient client;
+  @Mock ApiIntegrationLogRepository logRepository;
   CwrRemoteService service;
 
   @BeforeEach
   void setUp() {
-    service = new CwrRemoteService(new ObjectMapper(), client);
+    service = new CwrRemoteService(new ObjectMapper(), client, logRepository);
     ReflectionTestUtils.setField(service, "confinsUrl", "http://confins");
   }
 
@@ -93,6 +97,35 @@ class CwrRemoteServiceCoverageTest {
     assertThatThrownBy(() -> service.inquiryAgreementByNoCwr("CWR1")).isInstanceOf(RuntimeException.class);
     doThrow(feignError("not-json")).when(client).inquiryAgreementByCwr(any());
     assertThatThrownBy(() -> service.inquiryAgreementByNoCwr("CWR1")).isInstanceOf(RuntimeException.class);
+  }
+
+  @Test
+  void apiIntegrationLogSavedOnSuccessAndOnError() throws Exception {
+    BaseMstRemoteResponseDto response = mock(BaseMstRemoteResponseDto.class);
+    InquiryAgreementRemoteRequest request = new InquiryAgreementRemoteRequest();
+    request.setAgreementNo("AGR1");
+    when(client.inquiryAgreement(any())).thenReturn(response);
+    service.inquiryAgreementByNoAgreement(request);
+
+    var captor = org.mockito.ArgumentCaptor.forClass(ApiIntegrationLog.class);
+    verify(logRepository).save(captor.capture());
+    assertThat(captor.getValue().getEndpointUrl()).contains("/api/los/v1/Generic/GetPagingObjectBySQL");
+    assertThat(captor.getValue().getResponseStatus()).isEqualTo("200");
+
+    doThrow(feignError()).when(client).inquiryAgreement(any());
+    assertThatThrownBy(() -> service.inquiryAgreementByNoAgreement(request)).isInstanceOf(RuntimeException.class);
+    verify(logRepository, org.mockito.Mockito.times(2)).save(any(ApiIntegrationLog.class));
+  }
+
+  @Test
+  void logSaveFailureDoesNotMaskOriginalError() throws Exception {
+    InquiryAgreementRemoteRequest request = new InquiryAgreementRemoteRequest();
+    request.setAgreementNo("AGR1");
+    doThrow(feignError()).when(client).inquiryAgreement(any());
+    doThrow(new RuntimeException("db down")).when(logRepository).save(any(ApiIntegrationLog.class));
+    assertThatThrownBy(() -> service.inquiryAgreementByNoAgreement(request))
+      .isInstanceOf(RuntimeException.class)
+      .hasMessageContaining("Error while perform action to Confins");
   }
 
   private static FeignException feignError() {
