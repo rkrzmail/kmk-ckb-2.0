@@ -10,7 +10,7 @@ public class ConfinsR3ErrorDecoder implements ErrorDecoder {
 
     @Override
     public Exception decode(String methodKey, Response response) {
-        log.info("Feign decoder http code {} response {} ",response.status(),response.body());
+        log.info("Confins Feign error {} while {}", response.status(), methodKey);
         return delegate.decode(methodKey, response);
     }
 }
